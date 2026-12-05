@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d62828">
+<title>Kart Avcısı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: friendly field tool, quick to use one-handed on a phone
+IDEA: a trading card binder; each shop is a card in the sleeve
+PICTURE: the live list of shop cards, top of the screen under a short header
+COLOUR and TYPE: red field, white cards, yellow accent; Fredoka titles, Nunito Sans body
+LAYOUT: header band with the big button, controls row, card list; one column on phones, two on wide screens
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fff7ec,#16110f);--ink:light-dark(#1d1a19,#f6eee6);--mute:light-dark(#6c625c,#b7aaa0);
+--red:#d62828;--red2:#a61b1b;--yel:#ffcc33;--card:light-dark(#ffffff,#241c19);--line:light-dark(#eadfd2,#3a2f2a);--chip:light-dark(#f4e9dc,#2f2522)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+header{background:var(--red);color:#fff;padding:28px max(5vw,16px) 30px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:28px solid rgba(255,255,255,.12)}
+header h1{font-size:clamp(32px,7vw,48px)}
+header p{margin:8px 0 18px;max-width:60ch;opacity:.92}
+.wrap{max-width:1100px;margin:0 auto}
+button,select,input{font:inherit;font-size:16px}
+.go{background:var(--yel);color:#1d1a19;border:0;border-radius:14px;padding:14px 22px;min-height:52px;font-family:Fredoka,sans-serif;font-weight:600;font-size:19px;cursor:pointer;box-shadow:0 4px 0 #c99a10;display:inline-flex;align-items:center;gap:10px}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 #c99a10}
+.go:disabled{opacity:.7;cursor:wait}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{font-size:14px;opacity:.95}
+.ctl select,.ctl input{min-height:44px;border-radius:10px;border:0;padding:0 12px;background:#fff;color:#1d1a19}
+.ctl input{width:min(260px,100%)}
+.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+main{padding:22px max(5vw,16px) 48px}
+.status{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:14px}
+.status h2{font-size:26px}
+.status .m{color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.shop{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;position:relative}
+.shop .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.shop h3{font-size:20px}
+.dist{font-family:Fredoka,sans-serif;font-weight:600;font-size:18px;white-space:nowrap;color:var(--red)}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--chip)}
+.tag.hi{background:var(--yel);color:#1d1a19}
+.info{font-size:14px;color:var(--mute);margin:0}
+.info a{color:inherit}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.btns a,.btns button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;border:2px solid var(--red)}
+.btns .p{background:var(--red);color:#fff}
+.btns .s{background:transparent;color:var(--red)}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:18px;padding:22px;max-width:640px}
+.empty h3{font-size:22px;margin-bottom:6px}
+.more{margin-top:26px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px}
+.more h3{font-size:20px;margin-bottom:8px}
+.more .btns a{border-color:var(--ink);color:var(--ink)}
+.note{margin-top:20px;font-size:13px;color:var(--mute);max-width:75ch}
+.spin{width:18px;height:18px;border:3px solid rgba(0,0,0,.25);border-top-color:#1d1a19;border-radius:50%;animation:r .8s linear infinite;display:none}
+.go:disabled .spin{display:inline-block}
+@keyframes r{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Kart Avcısı</h1>
+    <p>Konumunu al, yakındaki Pokémon kartı bulabileceğin oyun, hobi ve oyuncak mağazalarını mesafeye göre listele. Her biri için Google Maps linki hazır.</p>
+    <button class="go" id="go"><span class="spin"></span><span id="goTxt">Yakınımdakileri bul</span></button>
+    <div class="ctl">
+      <label for="rad">Yarıçap</label>
+      <select id="rad">
+        <option value="2000">2 km</option>
+        <option value="5000" selected>5 km</option>
+        <option value="10000">10 km</option>
+        <option value="25000">25 km</option>
+      </select>
+      <button class="ghost" id="manBtn" type="button">Konumu elle gir</button>
+    </div>
+    <form class="ctl" id="man" hidden>
+      <input id="coord" placeholder="Enlem, boylam (ör. 41.0369, 28.9850)" inputmode="decimal" autocomplete="off">
+      <button class="ghost" type="submit">Ara</button>
+    </form>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="status"><h2 id="title">Hazır</h2><span class="m" id="meta">Başlamak için butona bas. Tarayıcı konum izni isteyecek.</span></div>
+  <div class="chips" id="chips" hidden></div>
+  <div class="list" id="list"></div>
+  <div class="more" id="more" hidden>
+    <h3>Listede yoksa Google Maps'te de ara</h3>
+    <p class="info">Harita verisi her mağazayı bilmeyebilir. Bu aramalar konumunun çevresinde Google Maps'i açar.</p>
+    <div class="btns" id="moreBtns"></div>
+  </div>
+  <p class="note">Mağaza verisi OpenStreetMap'ten gelir (© OpenStreetMap katkıcıları). Konumun sadece arama için OpenStreetMap'in Overpass servisine gönderilir, hiçbir yerde saklanmaz. "Pokémon ihtimali" bir tahmindir: oyun ve kart mağazaları genelde satar, oyuncakçı ve kitapçı zincirlerinde stok değişir. Gitmeden önce aramak iyi fikir.</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const CHAINS='D&R|Toyzz|Jumbo|Public|Hamleys|Smyths|Toys.?R.?Us|Lego|Game ?Stop|Fnac|Carrefour|Migros|Media ?Markt|Kotsovolos|Cultura|Thalia|Müller|WHSmith|Waterstones';
+const NAMEKEY='pok[eé]mon|tcg|trading card|card ?game|kart oyun|koleksiyon|collectib|hobby|hobi|anime|manga|comic|çizgi roman|board ?game|kutu oyun|e[ğg]lence';
+const CATS={
+  tcg:{l:'Kart / oyun mağazası',hi:'Pokémon ihtimali: yüksek',score:3},
+  hobby:{l:'Hobi & koleksiyon',hi:'Pokémon ihtimali: yüksek',score:3},
+  toys:{l:'Oyuncakçı',hi:'Pokémon ihtimali: orta',score:2},
+  chain:{l:'Zincir mağaza',hi:'Pokémon ihtimali: orta',score:2},
+  other:{l:'Diğer',hi:'Pokémon ihtimali: düşük',score:1}
+};
+let all=[],filter='all',here=null;
+
+try{const r=localStorage.getItem('kartRad');if(r)$('rad').value=r}catch(e){}
+$('rad').addEventListener('change',()=>{try{localStorage.setItem('kartRad',$('rad').value)}catch(e){};if(here)search(here)});
+
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1800)}
+function busy(on,t){$('go').disabled=on;$('goTxt').textContent=on?(t||'Aranıyor…'):'Yakınımdakileri bul'}
+function setStatus(t,m){$('title').textContent=t;$('meta').textContent=m||''}
+
+$('go').addEventListener('click',()=>{
+  if(!('geolocation' in navigator)){setStatus('Konum desteklenmiyor','Konumu elle girebilirsin.');$('man').hidden=false;return}
+  busy(true,'Konum alınıyor…');setStatus('Konum alınıyor…','İzin penceresi çıkarsa "İzin ver" de.');
+  navigator.geolocation.getCurrentPosition(
+    p=>search({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),
+    err=>{busy(false);
+      const msg=err.code===1?'Konum izni verilmedi. Tarayıcı ayarlarından izin verebilir ya da konumu elle girebilirsin.':'Konum alınamadı. Tekrar dene ya da konumu elle gir.';
+      setStatus('Konum alınamadı',msg);$('man').hidden=false;showMore(null)},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+});
+$('manBtn').addEventListener('click',()=>{$('man').hidden=!$('man').hidden;if(!$('man').hidden)$('coord').focus()});
+$('man').addEventListener('submit',e=>{e.preventDefault();
+  const m=$('coord').value.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
+  if(!m){toast('Örnek: 41.0369, 28.9850');return}
+  const lat=+m[1],lon=+m[2];
+  if(Math.abs(lat)>90||Math.abs(lon)>180){toast('Koordinat geçersiz');return}
+  search({lat,lon});
+});
+
+function query(lat,lon,r){
+  const a=`(around:${r},${lat},${lon})`;
+  return `[out:json][timeout:25];(
+nwr["shop"~"^(games|toys|hobby|collector|anime|comic|video_games|model|craft)$"]${a};
+nwr["shop"]["name"~"${NAMEKEY}",i]${a};
+nwr["shop"]["brand"~"^(${CHAINS})",i]${a};
+nwr["shop"]["name"~"^(${CHAINS})",i]${a};
+nwr["leisure"="adult_gaming_centre"]["name"~"${NAMEKEY}",i]${a};
+);out center tags 300;`;
+}
+
+async function fetchOverpass(q){
+  let last;
+  for(const u of ENDPOINTS){
+    try{
+      const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),30000);
+      const res=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
+      clearTimeout(t);
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      return await res.json();
+    }catch(e){last=e}
+  }
+  throw last;
+}
+
+function classify(t){
+  const n=((t.name||'')+' '+(t.brand||'')).toLowerCase();
+  const s=t.shop||'';
+  if(/pok[eé]mon|tcg|trading card|card ?game|kart oyun/.test(n)||s==='games')return 'tcg';
+  if(['hobby','collector','anime','comic','model'].includes(s)||/hobby|hobi|koleksiyon|collectib|anime|manga|comic|çizgi roman|board ?game|kutu oyun/.test(n))return 'hobby';
+  if(s==='toys'||/toy|oyuncak|hamleys|smyths|jumbo|lego/.test(n))return 'toys';
+  if(new RegExp('^('+CHAINS+')','i').test(t.brand||'')||new RegExp('^('+CHAINS+')','i').test(t.name||''))return 'chain';
+  if(s==='video_games')return 'hobby';
+  return 'other';
+}
+function km(a,b,c,d){const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function fmt(k){return k<1?Math.round(k*1000/10)*10+' m':(k<10&&!Number.isInteger(k)?k.toFixed(1):Math.round(k))+' km'}
+function addr(t){
+  const st=[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ');
+  return [st,t['addr:district']||t['addr:suburb'],t['addr:city']].filter(Boolean).join(', ');
+}
+const mapsLink=(lat,lon)=>`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+const dirLink=(lat,lon)=>`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+
+async function search(p){
+  here=p;busy(true);
+  const r=+$('rad').value;
+  setStatus('Mağazalar aranıyor…',`${fmt(r/1000)} çevresinde. Birkaç saniye sürebilir.`);
+  try{
+    const data=await fetchOverpass(query(p.lat.toFixed(5),p.lon.toFixed(5),r));
+    const seen=new Set();
+    all=(data.elements||[]).map(e=>{
+      const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon,t=e.tags||{};
+      if(lat==null||!t.name)return null;
+      const cat=classify(t);
+      return {id:e.type+e.id,name:t.name,t,lat,lon,cat,d:km(p.lat,p.lon,lat,lon)};
+    }).filter(x=>{if(!x)return false;const k=x.name.toLowerCase()+Math.round(x.lat*2000)+Math.round(x.lon*2000);if(seen.has(k))return false;seen.add(k);return x.cat!=='other'||true}).sort((a,b)=>a.d-b.d);
+    filter='all';render();
+    const acc=p.acc?` · konum hassasiyeti ±${Math.round(p.acc)} m`:'';
+    setStatus(all.length?`${all.length} yer bulundu`:'Yakında yer bulunamadı',`${fmt(r/1000)} içinde, en yakından uzağa${acc}`);
+  }catch(e){
+    all=[];render();
+    setStatus('Arama yapılamadı','Harita servisine ulaşılamadı. Biraz sonra tekrar dene ya da aşağıdaki Google Maps aramalarını kullan.');
+  }
+  busy(false);showMore(p);
+}
+
+function render(){
+  const counts={};all.forEach(x=>counts[x.cat]=(counts[x.cat]||0)+1);
+  const chips=[['all','Hepsi',all.length],...Object.keys(CATS).filter(k=>counts[k]).map(k=>[k,CATS[k].l,counts[k]])];
+  $('chips').hidden=!all.length;
+  $('chips').innerHTML=chips.map(([k,l,n])=>`<button class="chip" data-k="${k}" aria-pressed="${filter===k}">${esc(l)} · ${n}</button>`).join('');
+  const rows=all.filter(x=>filter==='all'||x.cat===filter);
+  if(!rows.length){
+    $('list').innerHTML=here?`<div class="empty"><h3>Bu çevrede kayıtlı mağaza yok</h3><p class="info">Yarıçapı büyütmeyi dene ya da aşağıdaki Google Maps aramalarını kullan.</p></div>`:'';
+    return;
+  }
+  $('list').innerHTML=rows.map(x=>{
+    const c=CATS[x.cat],t=x.t,a=addr(t);
+    const web=t.website||t['contact:website'],tel=t.phone||t['contact:phone'];
+    return `<article class="shop">
+      <div class="top"><h3>${esc(x.name)}</h3><span class="dist">${fmt(x.d)}</span></div>
+      <div><span class="tag">${esc(c.l)}</span> <span class="tag ${c.score>=3?'hi':''}">${esc(c.hi)}</span></div>
+      ${a?`<p class="info">${esc(a)}</p>`:''}
+      ${t.opening_hours?`<p class="info">Saatler: ${esc(t.opening_hours)}</p>`:''}
+      ${tel?`<p class="info">Tel: ${esc(tel)}</p>`:''}
+      ${web&&/^https?:\/\//i.test(web)?`<p class="info"><a href="${esc(web)}" target="_blank" rel="noopener">Web sitesi</a></p>`:''}
+      <div class="btns">
+        <a class="p" href="${mapsLink(x.lat,x.lon)}" target="_blank" rel="noopener">Google Maps</a>
+        <a class="s" href="${dirLink(x.lat,x.lon)}" target="_blank" rel="noopener">Yol tarifi</a>
+        <button class="s" data-copy="${mapsLink(x.lat,x.lon)}">Linki kopyala</button>
+      </div></article>`;
+  }).join('');
+}
+
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.k;render()});
+$('list').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.copy);toast('Link kopyalandı')}catch(err){toast(b.dataset.copy)}});
+
+function showMore(p){
+  const at=p?`/@${p.lat.toFixed(5)},${p.lon.toFixed(5)},13z`:'';
+  const terms=['Pokémon kart','TCG kart mağazası','oyuncakçı','hobi mağazası'];
+  $('moreBtns').innerHTML=terms.map(s=>`<a href="https://www.google.com/maps/search/${encodeURIComponent(s)}${at}" target="_blank" rel="noopener">${esc(s)}</a>`).join('');
+  $('more').hidden=false;
+}
+}
+</script>
+</body>
+</html>
